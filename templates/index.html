@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ea580c" />
+  <title>{{ data.negocio.nombre }} – {{ data.negocio.tagline }}</title>
+  <meta name="description" content="{{ data.negocio.descripcion }}" />
+  <meta property="og:title" content="{{ data.negocio.nombre }} – {{ data.negocio.tagline }}" />
+  <meta property="og:description" content="{{ data.negocio.descripcion }}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="es_AR" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: { 50: '#fff7ed', 100: '#ffedd5', 200: '#fed7aa', 300: '#fdba74', 400: '#fb923c', 500: '#f97316', 600: '#ea580c', 700: '#c2410c', 800: '#9a3412', 900: '#7c2d12' },
+            cta: { 50: '#f0fdf4', 100: '#dcfce7', 200: '#bbf7d0', 300: '#86efac', 400: '#4ade80', 500: '#22c55e', 600: '#16a34a', 700: '#15803d', 800: '#166534', 900: '#14532d' },
+          },
+          fontFamily: { display: ['"DM Sans"', 'Inter', 'system-ui', 'sans-serif'], body: ['Inter', 'system-ui', 'sans-serif'] },
+        },
+      },
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *,*::before,*::after{box-sizing:border-box}html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased}
+    body{-webkit-text-size-adjust:100%;font-family:'Inter',system-ui,sans-serif}
+    .line-clamp-2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    #mobile-menu.open{display:flex}
+    .animate-on-scroll{opacity:0;transform:translateY(30px);transition:opacity .7s ease,transform .7s ease}
+    .animate-on-scroll.animate-in{opacity:1;transform:translateY(0)}
+    .filter-btn{padding:.5rem 1rem;border-radius:9999px;font-size:.8125rem;font-weight:600;transition:all .2s;cursor:pointer;border:2px solid transparent;background:#f3f4f6;color:#4b5563;white-space:nowrap}
+    .filter-btn.active{background:#ea580c;color:#fff;border-color:#ea580c}
+    .filter-btn:hover:not(.active){background:#fed7aa}
+    @media(max-width:640px){
+      .hero-title{font-size:2rem!important;line-height:1.2!important}
+      .hero-subtitle{font-size:1.125rem!important}
+      .section-title{font-size:1.75rem!important}
+      .paso-card{padding:1rem!important}
+      .testimonio-card{padding:1rem!important}
+    }
+    @media(min-width:641px)and(max-width:1024px){
+      .hero-title{font-size:3rem!important}
+    }
+    input,button{font-size:16px}
+  </style>
+</head>
+<body class="font-body text-gray-800 bg-white">
+
+  <!-- NAVBAR -->
+  <header id="header" class="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-100 transition-shadow">
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 md:h-20">
+        <a href="#" class="flex items-center gap-2.5 group">
+          <span class="w-10 h-10 rounded-xl bg-brand-500 text-white flex items-center justify-center text-lg font-bold font-display">EH</span>
+          <div>
+            <span class="text-lg font-bold font-display text-gray-900 block leading-tight">{{ data.negocio.nombre }}</span>
+            <span class="text-[10px] text-brand-600 font-medium tracking-wide uppercase hidden sm:block">Garage Sales</span>
+          </div>
+        </a>
+        <div class="hidden md:flex items-center gap-8">
+          <a href="#ventas" class="text-sm font-medium text-gray-600 hover:text-brand-600 transition-colors">Próximas Ventas</a>
+          <a href="#como-funciona" class="text-sm font-medium text-gray-600 hover:text-brand-600 transition-colors">Cómo Funciona</a>
+          <a href="#vaciamos" class="text-sm font-medium text-gray-600 hover:text-brand-600 transition-colors">Vaciamos tu Casa</a>
+          <a href="#contacto" class="text-sm font-medium text-gray-600 hover:text-brand-600 transition-colors">Contacto</a>
+          <a href="{{ data.negocio.whatsappLink }}" target="_blank" class="bg-cta-500 hover:bg-cta-600 text-white text-sm font-semibold px-5 py-2.5 rounded-full transition-colors shadow-sm flex items-center gap-2">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347"/></svg>
+            WhatsApp
+          </a>
+        </div>
+        <button id="menu-btn" class="md:hidden w-10 h-10 flex flex-col items-center justify-center gap-1.5 rounded-lg hover:bg-gray-100" aria-label="Abrir menú">
+          <span class="hamburger-line block w-6 h-0.5 bg-gray-700 rounded transition-all duration-300"></span>
+          <span class="hamburger-line block w-6 h-0.5 bg-gray-700 rounded transition-all duration-300"></span>
+          <span class="hamburger-line block w-6 h-0.5 bg-gray-700 rounded transition-all duration-300"></span>
+        </button>
+      </div>
+      <div id="mobile-menu" class="hidden flex-col pb-6 pt-2 gap-3 border-t border-gray-100 mt-2">
+        <a href="#ventas" class="text-sm font-medium text-gray-600 hover:text-brand-600 px-3 py-2 rounded-lg hover:bg-brand-50">Próximas Ventas</a>
+        <a href="#como-funciona" class="text-sm font-medium text-gray-600 hover:text-brand-600 px-3 py-2 rounded-lg hover:bg-brand-50">Cómo Funciona</a>
+        <a href="#vaciamos" class="text-sm font-medium text-gray-600 hover:text-brand-600 px-3 py-2 rounded-lg hover:bg-brand-50">Vaciamos tu Casa</a>
+        <a href="#contacto" class="text-sm font-medium text-gray-600 hover:text-brand-600 px-3 py-2 rounded-lg hover:bg-brand-50">Contacto</a>
+        <a href="{{ data.negocio.whatsappLink }}" target="_blank" class="bg-cta-500 text-white text-sm font-semibold px-5 py-3 rounded-full mx-3 mt-2 flex items-center justify-center gap-2">WhatsApp</a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- HERO -->
+  <section class="relative min-h-screen flex items-center pt-20 md:pt-24 overflow-hidden">
+    <div class="absolute inset-0 bg-gradient-to-br from-brand-50 via-white to-cta-50 opacity-60"></div>
+    <div class="absolute top-20 left-10 w-72 h-72 bg-brand-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
+      <div class="grid md:grid-cols-2 gap-12 items-center">
+        <div class="animate-on-scroll">
+          <span class="inline-block bg-brand-100 text-brand-700 text-xs font-semibold px-4 py-1.5 rounded-full mb-6 tracking-wide uppercase">Garage Sale en Mendoza</span>
+          <h1 class="hero-title font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-tight mb-4">
+            {{ data.hero.tituloPrincipal }}<br />
+            <span class="text-brand-600">{{ data.hero.tituloSecundario }}</span>
+          </h1>
+          <p class="text-lg text-gray-600 mb-8 max-w-lg leading-relaxed">{{ data.hero.subtitulo }}</p>
+          <div class="flex flex-wrap gap-4">
+            <a href="#ventas" class="bg-brand-500 hover:bg-brand-600 text-white font-semibold px-8 py-3.5 rounded-full transition-all shadow-md hover:shadow-lg text-sm inline-flex items-center gap-2">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+              {{ data.hero.ctaPrimario }}
+            </a>
+            <a href="#ventas" class="bg-cta-500 hover:bg-cta-600 text-white font-semibold px-8 py-3.5 rounded-full transition-all shadow-md hover:shadow-lg text-sm inline-flex items-center gap-2">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5C7 4 6 9 6 9"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5C17 4 18 9 18 9"/><path d="M4 22h16"/><path d="M10 22V9"/><path d="M14 22V9"/><path d="m12 2-1.5 4h3Z"/></svg>
+              {{ data.hero.ctaSecundario }}
+            </a>
+          </div>
+        </div>
+        <div class="hidden md:block animate-on-scroll">
+          <div class="relative">
+            <div class="relative z-10 rounded-3xl overflow-hidden shadow-2xl bg-gradient-to-br from-brand-100 via-brand-50 to-cta-50 p-8">
+              <div class="grid grid-cols-2 gap-4">
+                <div class="space-y-4">
+                  <div class="bg-white/80 backdrop-blur-sm rounded-2xl p-4 shadow-sm rotate-[-2deg]"><span class="text-3xl">🪑</span><p class="text-xs text-gray-500 mt-1 font-medium">Sillones vintage</p></div>
+                  <div class="bg-white/80 backdrop-blur-sm rounded-2xl p-4 shadow-sm rotate-[1deg]"><span class="text-3xl">📻</span><p class="text-xs text-gray-500 mt-1 font-medium">Antigüedades</p></div>
+                </div>
+                <div class="space-y-4 pt-8">
+                  <div class="bg-white/80 backdrop-blur-sm rounded-2xl p-4 shadow-sm rotate-[2deg]"><span class="text-3xl">💡</span><p class="text-xs text-gray-500 mt-1 font-medium">Iluminación única</p></div>
+                  <div class="bg-white/80 backdrop-blur-sm rounded-2xl p-4 shadow-sm rotate-[-1deg]"><span class="text-3xl">📚</span><p class="text-xs text-gray-500 mt-1 font-medium">Libros y vinilos</p></div>
+                </div>
+              </div>
+            </div>
+            <div class="absolute -bottom-4 -right-4 w-full h-full border-2 border-brand-200 rounded-3xl -z-10"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VENTAS -->
+  <section id="ventas" class="py-20 md:py-28 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-14 animate-on-scroll">
+        <span class="text-brand-600 text-sm font-semibold tracking-wide uppercase mb-2 block">Agendá tu visita</span>
+          <h2 class="section-title font-display text-3xl sm:text-4xl font-bold text-gray-900 mb-4">Próximas Ventas de Garaje</h2>
+        <p class="text-gray-500 max-w-lg mx-auto">Encontrá tesoros escondidos en cada casa. Conocé las próximas fechas y barrios.</p>
+      </div>
+
+      {% set meses = ventas | map(attribute='fecha') | map('replace', '-', '') | map('slice', 6) | list %}
+      {% set meses_unicos = ventas | map(attribute='fecha') | map('truncate', 7, True, '') | list | unique | list %}
+
+      {% if ventas %}
+      <div class="flex flex-nowrap sm:flex-wrap justify-start sm:justify-center gap-1.5 sm:gap-2 mb-6 sm:mb-10 overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 snap-x" style="-webkit-overflow-scrolling:touch">
+        <button class="filter-btn active snap-start" data-filter="all">Todas</button>
+        {% set meses_set = [] %}
+        {% for v in ventas %}
+          {% set fec = v.dias[0]['fecha'] if v.dias else v.fecha %}
+          {% set m = fec[:7] %}
+          {% if m not in meses_set %}
+            {% set _ = meses_set.append(m) %}
+            <button class="filter-btn" data-filter="{{ m }}">{{ fec[:7] | replace('-', ' ') }}</button>
+          {% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div id="ventas-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+        {% for v in ventas %}
+        <article class="venta-card bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 group" data-mes="{{ (v.dias[0]['fecha'] if v.dias else v.fecha)[:7] }}">
+          <div class="relative h-48 overflow-hidden bg-gradient-to-br from-orange-100 to-orange-200">
+            {% if v.imagen %}
+            <img src="{{ v.imagen }}" alt="{{ v.titulo }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
+            {% else %}
+            <div class="w-full h-full flex items-center justify-center"><span class="text-6xl opacity-30">🏪</span></div>
+            {% endif %}
+            <div class="absolute top-3 left-3 bg-white/90 backdrop-blur-sm text-orange-600 text-xs font-bold px-3 py-1 rounded-full shadow-sm">
+              {% if v.dias %}{{ v.dias | length }} días{% else %}{{ v.fecha[8:10] }}/{{ v.fecha[5:7] }}{% endif %}
+            </div>
+          </div>
+          <div class="p-5">
+            <div class="flex flex-wrap gap-1.5 mb-3">
+              {% for c in v.categorias %}
+              <span class="text-xs bg-orange-50 text-orange-700 px-2.5 py-0.5 rounded-full font-medium">{{ c }}</span>
+              {% endfor %}
+            </div>
+            <h3 class="font-bold text-gray-900 text-lg mb-1">{{ v.titulo }}</h3>
+            <p class="text-sm text-gray-500 mb-1">
+              {% if v.dias %}
+                {% for d in v.dias %}{{ d.fecha[8:10] }}/{{ d.fecha[5:7] }}{% if not loop.last %} · {% endif %}{% endfor %}
+              {% else %}
+                {{ v.fecha[8:10] }}/{{ v.fecha[5:7] }}/{{ v.fecha[:4] }}
+              {% endif %}
+            </p>
+            <p class="text-sm text-gray-500 mb-1">
+              {% if v.dias %}{% for d in v.dias %}{{ d.horario }}{% if not loop.last %} / {% endif %}{% endfor %}{% else %}{{ v.horario }}{% endif %}
+            </p>
+            <p class="text-sm text-gray-500 mb-3">📍 {{ v.barrio }}</p>
+            <p class="text-sm text-gray-600 mb-4 line-clamp-2">{{ v.descripcion }}</p>
+            <a href="{{ v.mapa }}" target="_blank" class="inline-flex items-center gap-2 text-sm font-semibold text-orange-600 hover:text-orange-700 transition-colors">🗺️ Cómo llegar</a>
+          </div>
+        </article>
+        {% else %}
+        <div class="col-span-full text-center py-12">
+          <div class="text-5xl mb-4">🏠</div>
+          <h3 class="text-xl font-semibold text-gray-800 mb-2">No hay ventas programadas aún</h3>
+          <p class="text-gray-500">Suscribite a nuestras alertas y te avisamos cuando anunciemos la próxima.</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- CÓMO FUNCIONA -->
+  <section id="como-funciona" class="py-20 md:py-28 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-16 animate-on-scroll">
+        <span class="text-brand-600 text-sm font-semibold tracking-wide uppercase mb-2 block">Simple y transparente</span>
+        <h2 class="font-display text-3xl sm:text-4xl font-bold text-gray-900 mb-4">¿Cómo funciona?</h2>
+        <p class="text-gray-500 max-w-lg mx-auto">Tres pasos simples para encontrar tu próximo tesoro.</p>
+      </div>
+      <div class="grid sm:grid-cols-3 gap-8 sm:gap-8 max-w-4xl mx-auto">
+        {% for paso in data.comoFunciona.pasos %}
+        <div class="paso-card text-center animate-on-scroll px-4 sm:px-0">
+          <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center">
+            {% if paso.icono == 'search' %}
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            {% elif paso.icono == 'map-pin' %}
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            {% else %}
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5.1 8.7-5.1"/><path d="M12 22V12"/></svg>
+            {% endif %}
+          </div>
+          <div class="w-10 h-10 mx-auto mb-4 rounded-full bg-orange-500 text-white flex items-center justify-center text-sm font-bold">{{ loop.index }}</div>
+          <h3 class="text-xl font-bold text-gray-900 mb-3">{{ paso.titulo }}</h3>
+          <p class="text-gray-600 text-sm leading-relaxed max-w-xs mx-auto">{{ paso.descripcion }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- VACIAMOS -->
+  <section id="vaciamos" class="py-20 md:py-28 bg-brand-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid md:grid-cols-2 gap-12 items-center">
+        <div class="animate-on-scroll">
+          <span class="text-brand-600 text-sm font-semibold tracking-wide uppercase mb-2 block">Servicio para familias</span>
+          <h2 class="font-display text-3xl sm:text-4xl font-bold text-gray-900 mb-6">{{ data.vaciamos.titulo }}</h2>
+          <p class="text-gray-600 leading-relaxed mb-6">{{ data.vaciamos.descripcion }}</p>
+          <ul class="space-y-3 mb-8">
+            {% for r in data.vaciamos.razones %}
+            <li class="flex items-start gap-3"><span class="text-orange-500 mt-0.5 flex-shrink-0">✓</span><span>{{ r }}</span></li>
+            {% endfor %}
+          </ul>
+          <div class="flex flex-wrap gap-4 items-center">
+            <a href="{{ data.negocio.whatsappLink }}?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20el%20servicio%20de%20vaciamiento%20de%20casas." target="_blank" class="bg-brand-500 hover:bg-brand-600 text-white font-semibold px-8 py-3.5 rounded-full transition-all shadow-md hover:shadow-lg text-sm inline-flex items-center gap-2">
+              Conversemos
+            </a>
+            <p class="text-sm text-gray-500 italic">{{ data.vaciamos.nota }}</p>
+          </div>
+        </div>
+        <div class="hidden md:block animate-on-scroll">
+          <div class="relative">
+            <div class="rounded-3xl overflow-hidden bg-gradient-to-br from-brand-200 to-brand-100 p-10 text-center">
+              <span class="text-8xl block mb-6">🏡</span>
+              <p class="text-brand-800 font-semibold text-lg">Cada objeto tiene una historia</p>
+              <p class="text-brand-700 text-sm mt-2">Ayudamos a escribir el próximo capítulo</p>
+            </div>
+            <div class="absolute -bottom-3 -left-3 w-full h-full border-2 border-brand-300 rounded-3xl -z-10"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GALERÍA -->
+  <section id="galeria" class="py-20 md:py-28 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-14 animate-on-scroll">
+        <span class="text-brand-600 text-sm font-semibold tracking-wide uppercase mb-2 block">Hallazgos recientes</span>
+        <h2 class="font-display text-3xl sm:text-4xl font-bold text-gray-900 mb-4">Galería de Tesoros</h2>
+        <p class="text-gray-500 max-w-lg mx-auto">Lo que encontraron otros. Cada pieza con su propia historia.</p>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4">
+        {% for item in data.galeria %}
+        <div class="relative group overflow-hidden rounded-xl bg-gradient-to-br from-orange-50 to-orange-100 aspect-square">
+          {% if item.imagen %}
+          <img src="{{ item.imagen }}" alt="{{ item.alt }}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" loading="lazy" />
+          {% else %}
+          <div class="w-full h-full flex items-center justify-center"><span class="text-5xl opacity-30">🎨</span></div>
+          {% endif %}
+          <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4">
+            <span class="text-white text-xs font-semibold bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full">{{ item.categoria }}</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- SUSCRIPCIÓN -->
+  <section class="py-20 md:py-28 bg-gray-50">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="bg-white rounded-3xl p-8 md:p-12 shadow-lg border border-gray-100 animate-on-scroll text-center">
+        <div class="w-16 h-16 mx-auto mb-6 rounded-2xl bg-cta-100 text-cta-600 flex items-center justify-center">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        </div>
+        <h3 class="font-display text-2xl sm:text-3xl font-bold text-gray-900 mb-3">{{ data.suscripcion.titulo }}</h3>
+        <p class="text-gray-500 mb-8 max-w-md mx-auto">{{ data.suscripcion.descripcion }}</p>
+        <form id="suscripcion-form" class="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+          <input type="text" name="nombre" placeholder="Tu nombre" class="flex-1 px-5 py-3 rounded-full border border-gray-200 focus:border-cta-400 focus:ring-2 focus:ring-cta-100 outline-none transition-all text-sm" />
+          <input type="email" name="email" placeholder="Tu email" class="flex-1 px-5 py-3 rounded-full border border-gray-200 focus:border-cta-400 focus:ring-2 focus:ring-cta-100 outline-none transition-all text-sm" />
+          <button type="submit" class="bg-cta-500 hover:bg-cta-600 text-white font-semibold px-6 py-3 rounded-full transition-all shadow-sm text-sm whitespace-nowrap flex items-center gap-2 justify-center">Suscribirme</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- TESTIMONIOS -->
+  <section id="testimonios" class="py-20 md:py-28 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-14 animate-on-scroll">
+        <span class="text-brand-600 text-sm font-semibold tracking-wide uppercase mb-2 block">Lo que dicen</span>
+        <h2 class="font-display text-3xl sm:text-4xl font-bold text-gray-900 mb-4">Historias de nuestra comunidad</h2>
+        <p class="text-gray-500 max-w-lg mx-auto">Compradores y familias que confiaron en nosotros.</p>
+      </div>
+      <div class="grid sm:grid-cols-3 gap-4 sm:gap-6 max-w-5xl mx-auto">
+        {% for t in data.testimonios %}
+        <div class="testimonio-card bg-white rounded-2xl p-5 sm:p-6 shadow-md border border-gray-100">
+          <div class="flex items-start gap-1 text-orange-400 mb-3">★★★★★</div>
+          <p class="text-gray-600 text-sm leading-relaxed mb-4 italic">"{{ t.texto }}"</p>
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center text-orange-600 font-bold text-sm">{{ t.nombre[0] }}</div>
+            <div>
+              <p class="font-semibold text-gray-900 text-sm">{{ t.nombre }}</p>
+              <p class="text-xs text-gray-400">{{ 'Familia atendida' if t.tipo == 'familia' else 'Compradora' }}</p>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer id="contacto" class="bg-gray-900 text-white py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid md:grid-cols-4 gap-10">
+        <div class="md:col-span-1">
+          <div class="flex items-center gap-2.5 mb-4">
+            <span class="w-10 h-10 rounded-xl bg-brand-500 text-white flex items-center justify-center text-lg font-bold">EH</span>
+            <span class="text-lg font-bold font-display">{{ data.negocio.nombre }}</span>
+          </div>
+          <p class="text-gray-400 text-sm leading-relaxed">{{ data.negocio.tagline }}. Ventas de garaje en Mendoza.</p>
+        </div>
+        <div>
+          <h4 class="font-semibold text-white mb-4 text-sm uppercase tracking-wider">Navegación</h4>
+          <ul class="space-y-2.5">
+            {% for link in data.footer.links %}
+            <li><a href="{{ link.href }}" class="text-gray-400 hover:text-white transition-colors text-sm">{{ link.label }}</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+        <div>
+          <h4 class="font-semibold text-white mb-4 text-sm uppercase tracking-wider">Contacto</h4>
+          <ul class="space-y-3">
+            <li><a href="{{ data.negocio.whatsappLink }}" target="_blank" class="text-gray-400 hover:text-white transition-colors text-sm flex items-center gap-2">WhatsApp</a></li>
+            <li><a href="mailto:{{ data.negocio.email }}" class="text-gray-400 hover:text-white transition-colors text-sm flex items-center gap-2">Email</a></li>
+            <li class="text-gray-400 text-sm flex items-center gap-2">📍 Mendoza, Argentina</li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="font-semibold text-white mb-4 text-sm uppercase tracking-wider">Seguinos</h4>
+          <div class="flex gap-3">
+            <a href="{{ data.negocio.instagram }}" target="_blank" class="w-10 h-10 rounded-xl bg-gray-800 hover:bg-brand-600 flex items-center justify-center transition-colors">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="20" x="2" y="2" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+            </a>
+            <a href="{{ data.negocio.facebook }}" target="_blank" class="w-10 h-10 rounded-xl bg-gray-800 hover:bg-brand-600 flex items-center justify-center transition-colors">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+            </a>
+          </div>
+          <p class="text-gray-500 text-xs mt-3">{{ data.negocio.instagramUser }}</p>
+        </div>
+      </div>
+      <div class="border-t border-gray-800 mt-12 pt-8 text-center">
+        <p class="text-gray-500 text-sm">© {{ data.footer.copyright }}</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- WHATSAPP FLOAT -->
+  <a href="{{ data.negocio.whatsappLink }}" target="_blank" class="fixed bottom-6 right-6 z-40 w-14 h-14 bg-cta-500 hover:bg-cta-600 rounded-full shadow-lg hover:shadow-xl flex items-center justify-center text-white transition-all duration-300 hover:scale-110">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347"/></svg>
+  </a>
+
+  <script>
+    // Mobile menu toggle
+    document.getElementById('menu-btn').addEventListener('click', function() {
+      document.getElementById('mobile-menu').classList.toggle('open')
+    })
+
+    // Scroll animations
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('animate-in') })
+    }, { threshold: .15 })
+    document.querySelectorAll('.animate-on-scroll').forEach(el => observer.observe(el))
+
+    // Header shadow
+    window.addEventListener('scroll', () => {
+      document.getElementById('header').classList.toggle('shadow-md', window.scrollY > 20)
+    })
+
+    // Filter
+    document.querySelector('.filter-btn')?.addEventListener('click', function(e) {
+      if (!e.target.classList.contains('filter-btn')) return
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'))
+      e.target.classList.add('active')
+      const filter = e.target.dataset.filter
+      document.querySelectorAll('.venta-card').forEach(card => {
+        card.style.display = filter === 'all' || card.dataset.mes === filter ? '' : 'none'
+      })
+    })
+
+    // Newsletter
+    document.getElementById('suscripcion-form')?.addEventListener('submit', function(e) {
+      e.preventDefault()
+      const msg = encodeURIComponent('Hola! Quiero suscribirme a las alertas de ventas.')
+      window.open('{{ data.negocio.whatsappLink }}?text=' + msg, '_blank')
+    })
+  </script>
+</body>
+</html>

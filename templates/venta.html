@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>{{ venta.titulo }} – {{ data.negocio.nombre }}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={theme:{extend:{colors:{brand:{50:'#fff7ed',100:'#ffedd5',200:'#fed7aa',300:'#fdba74',400:'#fb923c',500:'#f97316',600:'#ea580c',700:'#c2410c',800:'#9a3412',900:'#7c2d12'},cta:{50:'#f0fdf4',100:'#dcfce7',200:'#bbf7d0',300:'#86efac',400:'#4ade80',500:'#22c55e',600:'#16a34a',700:'#15803d',800:'#166534',900:'#14532d'}},fontFamily:{display:['"DM Sans"','Inter','system-ui','sans-serif'],body:['Inter','system-ui','sans-serif']}}}}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9/dist/leaflet.css" />
+  <style>
+    *,*::before,*::after{box-sizing:border-box}
+    body{font-family:'Inter',system-ui,sans-serif;-webkit-text-size-adjust:100%}
+    #map{height:300px;border-radius:1rem;overflow:hidden}
+    @media(max-width:640px){
+      #map{height:200px}
+      .venta-hero{padding:1.5rem!important;border-radius:1.5rem!important}
+      .venta-hero h1{font-size:1.5rem!important}
+    }
+  </style>
+</head>
+<body class="bg-white text-gray-800">
+  <header class="bg-white border-b border-gray-100 sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-2">
+        <span class="w-9 h-9 rounded-lg bg-brand-500 text-white flex items-center justify-center text-sm font-bold">EH</span>
+        <span class="font-bold font-display text-gray-900">{{ data.negocio.nombre }}</span>
+      </a>
+      <a href="/" class="text-sm text-gray-500 hover:text-brand-600">← Volver</a>
+    </div>
+  </header>
+  <main class="max-w-4xl mx-auto px-4 py-8">
+    <div class="bg-gradient-to-br from-brand-50 to-cta-50 rounded-3xl p-8 md:p-12 mb-8">
+      <span class="inline-block bg-white/80 text-brand-700 text-xs font-semibold px-3 py-1 rounded-full mb-4">
+        {% if venta.estado == 'activa' %}🟢 En curso{% elif venta.estado == 'finalizada' %}✅ Finalizada{% else %}📅 Programada{% endif %}
+      </span>
+      <h1 class="font-display text-3xl md:text-4xl font-bold text-gray-900 mb-4">{{ venta.titulo }}</h1>
+      <p class="text-gray-600 text-lg mb-2">{{ venta.descripcion }}</p>
+      <div class="flex flex-wrap gap-4 mt-4">
+        <span class="text-sm bg-white/80 px-4 py-2 rounded-full flex items-center gap-2">📍 {{ venta.barrio }} · {{ venta.direccion }}</span>
+        {% if venta.dias %}
+          {% for d in venta.dias %}
+          <span class="text-sm bg-white/80 px-4 py-2 rounded-full flex items-center gap-1.5">
+            {{ d.fecha[8:10] }}/{{ d.fecha[5:7] }} · 🕐 {{ d.horario }}{% if d.liquidacion %} 🏷️ Liquidación{% endif %}
+          </span>
+          {% endfor %}
+        {% else %}
+        <span class="text-sm bg-white/80 px-4 py-2 rounded-full">📅 {{ venta.fecha }} · 🕐 {{ venta.horario }}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-6 mb-8">
+      <div>
+        <h2 class="font-bold text-gray-900 text-lg mb-4">Categorías</h2>
+        <div class="flex flex-wrap gap-2">
+          {% for c in venta.categorias %}
+          <span class="bg-brand-100 text-brand-700 text-sm px-4 py-1.5 rounded-full font-medium">{{ c }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      <div>
+        <h2 class="font-bold text-gray-900 text-lg mb-4">Productos destacados</h2>
+        <p class="text-gray-500 text-sm">Los artículos se actualizan durante la venta. Consultá por WhatsApp para más información.</p>
+        <a href="{{ data.negocio.whatsappLink }}?text=Hola%2C%20quiero%20saber%20m%C3%A1s%20sobre%20{{ venta.titulo|urlencode }}" target="_blank"
+           class="inline-flex items-center gap-2 bg-cta-500 hover:bg-cta-600 text-white font-semibold px-6 py-3 rounded-full mt-4 transition-all shadow-sm text-sm">
+          Consultar por WhatsApp
+        </a>
+      </div>
+    </div>
+
+    {% if venta.mapa %}
+    <div class="mb-8">
+      <h2 class="font-bold text-gray-900 text-lg mb-4">Ubicación</h2>
+      <div id="map"></div>
+    </div>
+    {% endif %}
+
+    {% if venta.productos %}
+    <div class="mb-8">
+      <h2 class="font-bold text-gray-900 text-lg mb-4">Artículos vendidos ({{ venta.productos|length }})</h2>
+      <div class="grid sm:grid-cols-2 gap-3">
+        {% for p in venta.productos %}
+        <div class="bg-gray-50 rounded-xl p-4 flex justify-between items-center">
+          <div><p class="font-medium text-gray-900">{{ p.nombre }}</p><p class="text-xs text-gray-500">{{ p.categoria }}</p></div>
+          <p class="font-bold text-gray-900">${{ '%.0f'|format(p.precio|default(0)) }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </main>
+
+  <footer class="bg-gray-900 text-white py-8 text-center text-sm text-gray-400">
+    <p>{{ data.negocio.nombre }} · {{ data.negocio.ubicacion }}</p>
+    <p class="mt-1">© {{ data.footer.copyright }}</p>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9/dist/leaflet.js"></script>
+  <script>
+    {% if venta.mapa %}
+    const map = L.map('map').setView([-32.89, -68.84], 13)
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map)
+    const coords = /@(-?\d+\.\d+),(-?\d+\.\d+)/.exec('{{ venta.mapa|safe }}')
+    if (coords) { map.setView([coords[1], coords[2]], 15); L.marker([coords[1], coords[2]]).addTo(map).bindPopup('{{ venta.titulo|escape }}') }
+    {% endif %}
+  </script>
+</body>
+</html>

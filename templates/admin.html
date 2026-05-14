@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin – Ernestina Hi</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+  <script>
+    tailwind.config = { theme: { extend: { colors: { brand: { 50: '#fff7ed', 100: '#ffedd5', 200: '#fed7aa', 300: '#fdba74', 400: '#fb923c', 500: '#f97316', 600: '#ea580c', 700: '#c2410c', 800: '#9a3412', 900: '#7c2d12' }, cta: { 50: '#f0fdf4', 100: '#dcfce7', 200: '#bbf7d0', 300: '#86efac', 400: '#4ade80', 500: '#22c55e', 600: '#16a34a', 700: '#15803d', 800: '#166534', 900: '#14532d' } }, fontFamily: { display: ['"DM Sans"', 'Inter', 'system-ui', 'sans-serif'], body: ['Inter', 'system-ui', 'sans-serif'] } } } }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *,*::before,*::after{box-sizing:border-box}
+    body{font-family:'Inter',system-ui,sans-serif;-webkit-text-size-adjust:100%}
+    .modal{display:none}.modal.open{display:flex}
+    tr{transition:background .15s}
+    .overflow-x-auto{-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+    @media(max-width:640px){
+      .header-actions{gap:4px}
+      .header-actions button{font-size:10px;padding:4px 6px}
+      .stat-card{padding:12px!important}
+      .stat-card p.text-2xl{font-size:18px!important}
+      .modal>div{margin:0;border-radius:0!important;max-height:100vh!important;width:100%!important}
+      .dia-row{gap:6px!important}
+      .dia-row input[type=date],.dia-row input[type=text]{font-size:14px;min-width:0!important;width:100%!important}
+      .btn-mobile-full{width:100%;justify-content:center}
+      table{font-size:12px}
+      th,td{padding:8px 6px!important}
+    }
+    @media(min-width:641px)and(max-width:1024px){
+      .stat-card p.text-2xl{font-size:20px!important}
+    }
+    input,select,textarea,button{font-size:16px} /* prevent iOS zoom */
+    @media(min-width:1025px){input,select,textarea{font-size:14px}}
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen">
+  <header class="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="w-9 h-9 rounded-lg bg-brand-500 text-white flex items-center justify-center text-sm font-bold">EH</span>
+        <span class="font-bold font-display text-gray-900">Ernestina Hi</span>
+        <span id="header-role" class="text-xs bg-brand-100 text-brand-700 font-medium px-2.5 py-0.5 rounded-full">Admin</span>
+      </div>
+      <div class="flex items-center gap-1 sm:gap-3 header-actions">
+        <span id="header-user" class="text-xs text-gray-400 hidden sm:inline"></span>
+        <button onclick="openScanner()" class="text-xs text-gray-500 hover:text-brand-600 transition-colors px-1.5 sm:px-0" title="Escanear QR">📷</button>
+        <button onclick="hacerBackup()" class="text-xs text-gray-500 hover:text-brand-600 transition-colors px-1.5 sm:px-0">💾</button>
+        <button onclick="window.open('/api/backup/download','_blank')" class="text-xs text-gray-500 hover:text-brand-600 transition-colors px-1.5 sm:px-0">📦</button>
+        <a href="/" target="_blank" class="text-xs sm:text-sm text-gray-500 hover:text-brand-600 transition-colors whitespace-nowrap">Ver sitio →</a>
+      </div>
+    </div>
+  </header>
+  <div id="app" class="max-w-6xl mx-auto px-4 py-8"></div>
+
+  <script>
+    const TOKEN = localStorage.getItem('eh_token')
+    if (!TOKEN) window.location.href = '/login?next=/admin'
+    const EH_USER = JSON.parse(localStorage.getItem('eh_user') || '{}')
+    const ES_ADMIN = EH_USER.role === 'admin' || !EH_USER.role
+
+    function authFetch(url, opts = {}) {
+      opts.headers = { ...opts.headers, 'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }
+      return fetch(url, opts)
+    }
+
+    const API = '/api/ventas'
+    let ventas = [], users = [], currentView = 'list', currentVentaId = null
+    let chartInstance = null
+
+    function fmt(n) { return '$' + Number(n).toLocaleString('es-AR') }
+    function fechaLocal(iso) {
+      if (!iso) return ''
+      const d = new Date(iso + (iso.includes('T') ? '' : 'T12:00:00'))
+      return d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    }
+
+    const ESTADOS = { programada: { label: 'Programada', color: 'bg-gray-100 text-gray-600' }, activa: { label: 'Activa', color: 'bg-cta-100 text-cta-700' }, finalizada: { label: 'Finalizada', color: 'bg-brand-100 text-brand-700' } }
+
+    async function load() {
+      try {
+        const r = await authFetch(API)
+        if (r.status === 401) { localStorage.removeItem('eh_token'); window.location.href = '/login?next=/admin'; return }
+        ventas = await r.json()
+        if (!Array.isArray(ventas)) { ventas = []; renderApp(); return }
+      } catch { ventas = [] }
+      renderApp()
+    }
+
+    function renderApp() {
+      const app = document.getElementById('app')
+      app.innerHTML = ''
+      if (currentView === 'list') renderList(app)
+      else if (currentView === 'users') renderUsers(app)
+      else renderDetail(app)
+    }
+    function goToList() { currentView = 'list'; currentVentaId = null; renderApp() }
+    function goToDetail(id) { currentView = 'detail'; currentVentaId = id; renderApp() }
+    function goToUsers() { currentView = 'users'; renderApp() }
+
+    // ========== LIST ==========
+    function renderList(app) {
+      const total = ventas.length
+      const activas = ventas.filter(v => v.estado === 'activa').length
+      const finalizadas = ventas.filter(v => v.estado === 'finalizada').length
+      const totalVendido = ventas.reduce((s, v) => s + (v.productos || []).reduce((p, pr) => p + (pr.precio || 0), 0), 0)
+      const comisionTotal = ventas.reduce((s, v) => {
+        const tot = (v.productos || []).reduce((p, pr) => p + (pr.precio || 0), 0)
+        return s + Math.round(tot * (v.comision || 0) / 100)
+      }, 0)
+
+      app.innerHTML = `
+        <div class="flex items-center justify-between mb-8 flex-wrap gap-4">
+          <div><h1 class="text-2xl font-bold font-display text-gray-900">Ventas de Garaje</h1><p class="text-sm text-gray-500 mt-1">Administrá ventas, cargá productos, enviá remitos.</p></div>
+          <div class="flex gap-2">
+            ${ES_ADMIN ? `<button onclick="goToUsers()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium px-4 py-2.5 rounded-full text-sm transition-all shadow-sm flex items-center gap-1.5">👥 Usuarios</button>` : ''}
+            <button onclick="openVentaModal()" class="bg-brand-500 hover:bg-brand-600 text-white font-semibold px-5 py-2.5 rounded-full text-sm transition-all shadow-sm flex items-center gap-2"><span class="text-lg leading-none">+</span> Nueva Venta</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-4 mb-8">
+          <div class="stat-card bg-white rounded-xl p-4 shadow-sm border border-gray-100"><p class="text-2xl font-bold text-gray-900">${total}</p><p class="text-xs text-gray-500 mt-1">Total</p></div>
+          <div class="stat-card bg-white rounded-xl p-4 shadow-sm border border-gray-100"><p class="text-2xl font-bold text-cta-600">${activas}</p><p class="text-xs text-gray-500 mt-1">Activas</p></div>
+          <div class="stat-card bg-white rounded-xl p-4 shadow-sm border border-gray-100"><p class="text-2xl font-bold text-brand-600">${finalizadas}</p><p class="text-xs text-gray-500 mt-1">Finalizadas</p></div>
+          <div class="stat-card bg-white rounded-xl p-4 shadow-sm border border-gray-100"><p class="text-2xl font-bold text-gray-900">${fmt(totalVendido)}</p><p class="text-xs text-gray-500 mt-1">Vendido</p></div>
+          <div class="stat-card bg-white rounded-xl p-4 shadow-sm border border-gray-100"><p class="text-2xl font-bold text-brand-600">${fmt(comisionTotal)}</p><p class="text-xs text-gray-500 mt-1">Comisión EH</p></div>
+        </div>
+        <div id="ventas-list" class="space-y-3"></div>`
+
+      if (ventas.length === 0) {
+        document.getElementById('ventas-list').innerHTML = '<div class="text-center py-16 text-gray-400"><div class="text-5xl mb-4">🏪</div><p class="mb-4">No hay ventas cargadas.</p><button onclick="openVentaModal()" class="text-brand-600 hover:text-brand-700 font-semibold text-sm">Agregar la primera</button></div>'
+        return
+      }
+      const sorted = [...ventas].sort((a, b) => new Date(b.fecha + 'T12:00:00') - new Date(a.fecha + 'T12:00:00'))
+      document.getElementById('ventas-list').innerHTML = sorted.map(v => {
+        const e = ESTADOS[v.estado] || ESTADOS.programada
+        const items = (v.productos || []).length
+        const vendido = (v.productos || []).reduce((s, p) => s + (p.precio || 0), 0)
+        const com = Math.round(vendido * (v.comision || 0) / 100)
+        const pasada = new Date(v.fecha + 'T12:00:00') < new Date() && v.estado !== 'finalizada'
+        return `<article class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-md transition-all cursor-pointer" onclick="goToDetail(${v.id})">
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap mb-2">
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${e.color}">${e.label}</span>
+                ${(v.categorias || []).map(c => `<span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">${c}</span>`).join('')}
+                ${pasada ? '<span class="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full">Vence</span>' : ''}
+              </div>
+              <h3 class="font-bold text-gray-900 text-base">${v.titulo}</h3>
+              <p class="text-sm text-gray-500 mt-1">${v.dias ? v.dias.map(d => fechaLocal(d.fecha) + (d.liquidacion ? ' 🏷️' : '')).join(' · ') : fechaLocal(v.fecha)}</p>
+              <p class="text-sm text-gray-500">${v.dias ? v.dias.map(d => d.horario).join(' / ') : v.horario || ''}</p>
+              <p class="text-sm text-gray-500">📍 ${v.barrio || ''}</p>
+            </div>
+            <div class="text-right flex-shrink-0">
+              <p class="text-lg font-bold text-gray-900">${fmt(vendido)}</p>
+              <p class="text-xs text-gray-400">${items} artículos</p>
+              <p class="text-xs text-brand-600 mt-1">${fmt(com)} comisión</p>
+            </div>
+          </div>
+        </article>`
+      }).join('')
+    }
+
+    // ========== DETAIL ==========
+    function renderDetail(app) {
+      const v = ventas.find(x => x.id === currentVentaId)
+      if (!v) { goToList(); return }
+      const e = ESTADOS[v.estado] || ESTADOS.programada
+      const items = v.productos || []
+      const total = items.reduce((s, p) => s + (p.precio || 0), 0)
+      const comPct = v.comision || 0
+      const comision = Math.round(total * comPct / 100)
+      const pDuenio = total - comision
+
+      const cats = {}
+      items.forEach(p => { const c = p.categoria || 'General'; cats[c] = (cats[c] || 0) + (p.precio || 0) })
+      const catEntries = Object.entries(cats).sort((a, b) => b[1] - a[1])
+
+      const metodos = {}
+      items.forEach(p => { const m = p.metodoPago || 'Sin especificar'; metodos[m] = (metodos[m] || 0) + (p.precio || 0) })
+
+      app.innerHTML = `
+        <div class="mb-6"><button onclick="goToList()" class="text-sm text-gray-500 hover:text-brand-600 transition-colors flex items-center gap-1">← Volver</button></div>
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 mb-6">
+          <div class="flex items-start justify-between gap-4 flex-wrap">
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-2">
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${e.color}">${e.label}</span>
+                ${v.remitoEnviado ? '<span class="text-xs bg-blue-100 text-blue-700 px-2.5 py-0.5 rounded-full">📄 Remito enviado</span>' : ''}
+              </div>
+              <h2 class="text-xl font-bold font-display text-gray-900">${v.titulo}</h2>
+              <p class="text-sm text-gray-500 mt-1">📍 ${v.barrio} · ${v.direccion}</p>
+              <div class="flex flex-wrap gap-3 mt-2">${v.dias ? v.dias.map(d => `<span class="text-xs bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg flex items-center gap-1.5"><span class="font-medium">${['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'][new Date(d.fecha+'T12:00:00').getDay()]}</span> ${new Date(d.fecha+'T12:00:00').toLocaleDateString('es-AR',{day:'numeric',month:'short'})} · 🕐 ${d.horario}${d.liquidacion ? ' <span class="text-brand-600 font-semibold">🏷️ Liquidación</span>' : ''}</span>`).join('') : `<span class="text-xs bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg">🕐 ${v.horario}</span>`}</div>
+            </div>
+            <div class="flex gap-2 flex-wrap">
+              ${v.estado === 'programada' ? `<button onclick="cambiarEstado(${v.id},'activa')" class="bg-cta-500 hover:bg-cta-600 text-white text-sm font-semibold px-4 py-2 rounded-full">▶ Iniciar</button>` : ''}
+              ${v.estado === 'activa' ? `<button onclick="cambiarEstado(${v.id},'finalizada')" class="bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold px-4 py-2 rounded-full">■ Finalizar</button>` : ''}
+              <button onclick="openVentaModal(${v.id})" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium px-4 py-2 rounded-full">✎ Editar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 mb-6">
+          <div class="lg:col-span-2 space-y-4 sm:space-y-6">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+              <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
+                <div class="flex items-center gap-3">
+                  <h3 class="font-bold text-gray-900">Artículos vendidos</h3>
+                  <input id="producto-search" oninput="filtrarProductos()" class="px-3 py-1.5 rounded-lg border border-gray-200 text-xs w-40 outline-none focus:border-brand-400" placeholder="🔍 Buscar..." />
+                </div>
+                <button onclick="openProductoModal()" class="bg-cta-500 hover:bg-cta-600 text-white text-sm font-semibold px-4 py-2 rounded-full shadow-sm">+ Agregar</button>
+              </div>
+              ${items.length === 0 ? '<p class="text-sm text-gray-400 text-center py-8">No hay artículos cargados.</p>' : `
+                <div class="overflow-x-auto">
+                  <table class="w-full text-sm"><thead>
+                    <tr class="text-left text-gray-400 text-xs uppercase tracking-wider border-b border-gray-100">
+                      <th class="pb-3 pr-3">Artículo</th><th class="pb-3 pr-3">Categoría</th><th class="pb-3 pr-3">Precio</th><th class="pb-3 pr-3">Comprador</th><th class="pb-3 pr-3">Pago</th><th class="pb-3"></th>
+                    </tr></thead>
+                    <tbody id="productos-tbody">
+                      ${[...items].reverse().map(p => `
+                        <tr class="border-b border-gray-50 hover:bg-gray-50/50 producto-row">
+                          <td class="py-3 pr-3 font-medium text-gray-900 nombre-cell">${p.nombre}</td>
+                          <td class="py-3 pr-3 text-gray-500">${p.categoria || '-'}</td>
+                          <td class="py-3 pr-3 font-semibold text-gray-900">${fmt(p.precio)}</td>
+                          <td class="py-3 pr-3 text-gray-600">${p.comprador || '-'}</td>
+                          <td class="py-3 pr-3">${p.metodoPago ? `<span class="text-xs px-2 py-0.5 rounded-full ${p.metodoPago === 'transferencia' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'}">${p.metodoPago}</span>` : '-'}</td>
+                          <td class="py-3 text-right"><button onclick="eliminarProducto(${v.id},${p.id})" class="text-red-400 hover:text-red-600 text-xs">✕</button></td>
+                        </tr>`).join('')}
+                    </tbody></table>
+                  </div>`}
+            </div>
+
+            <!-- Finanzas -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+              <h3 class="font-bold text-gray-900 mb-4">💰 Finanzas</h3>
+              <div class="grid sm:grid-cols-4 gap-4">
+                <div><p class="text-xs text-gray-400">Total vendido</p><p class="text-xl font-bold text-gray-900">${fmt(total)}</p></div>
+                <div><p class="text-xs text-gray-400">Comisión (${comPct}%)</p><p class="text-xl font-bold text-brand-600">${fmt(comision)}</p></div>
+                <div><p class="text-xs text-gray-400">Para el dueño</p><p class="text-xl font-bold text-cta-600">${fmt(pDuenio)}</p></div>
+                <div><p class="text-xs text-gray-400">Comisión por artículo</p><input id="comision-input" type="number" value="${comPct}" min="0" max="100" onchange="cambiarComision(${v.id})" class="w-20 px-2 py-1 rounded-lg border border-gray-200 text-sm" />%</div>
+              </div>
+            </div>
+
+            <!-- Dueño / Remito -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+              <h3 class="font-bold text-gray-900 mb-4">Dueño</h3>
+              <div class="grid sm:grid-cols-3 gap-3 mb-4">
+                <div><label class="text-xs text-gray-400">Nombre</label><input id="d-nombre" value="${v.duenio?.nombre||''}" class="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm outline-none focus:border-brand-400" /></div>
+                <div><label class="text-xs text-gray-400">Teléfono</label><input id="d-tel" value="${v.duenio?.telefono||''}" class="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm outline-none focus:border-brand-400" /></div>
+                <div><label class="text-xs text-gray-400">Email</label><input id="d-email" value="${v.duenio?.email||''}" class="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm outline-none focus:border-brand-400" /></div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="guardarDuenio(${v.id})" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium px-3 sm:px-4 py-2 rounded-full">Guardar</button>
+                <button onclick="enviarRemitoWA(${v.id})" class="bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold px-3 sm:px-5 py-2 rounded-full flex items-center gap-1 sm:gap-2" ${items.length===0?'disabled style="opacity:0.5"':''}><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347"/></svg><span class="hidden sm:inline">WhatsApp</span></button>
+                <button onclick="enviarRemitoEmail(${v.id})" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium px-3 sm:px-4 py-2 rounded-full flex items-center gap-1 sm:gap-2" ${items.length===0?'disabled style="opacity:0.5"':''}>✉<span class="hidden sm:inline">Email</span></button>
+                <button onclick="imprimirRemito(${v.id})" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium px-3 sm:px-4 py-2 rounded-full flex items-center gap-1 sm:gap-2" ${items.length===0?'disabled style="opacity:0.5"':''}>🖨<span class="hidden sm:inline">PDF</span></button>
+                <button onclick="exportarCSV(${v.id})" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium px-3 sm:px-4 py-2 rounded-full">📥 CSV</button>
+                <button onclick="enviarRecordatorio(${v.id})" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium px-3 sm:px-4 py-2 rounded-full">🔔<span class="hidden sm:inline"> Recordatorio</span></button>
+                <button onclick="window.open('/venta/${v.id}/flyer','_blank')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium px-3 sm:px-4 py-2 rounded-full">🖼<span class="hidden sm:inline"> Flyer</span></button>
+                <button onclick="mostrarQR(${v.id})" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium px-3 sm:px-4 py-2 rounded-full">📱<span class="hidden sm:inline"> QR</span></button>
+                <button onclick="compartirVenta(${v.id})" class="bg-cta-500 hover:bg-cta-600 text-white text-sm font-semibold px-3 sm:px-4 py-2 rounded-full">📤 Compartir</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sidebar -->
+          <div class="space-y-4 sm:space-y-4">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+              <h3 class="font-bold text-gray-900 mb-4">📊 Estadísticas</h3>
+              <div class="space-y-3">
+                <div><p class="text-xs text-gray-400">Total</p><p class="text-2xl font-bold text-gray-900">${fmt(total)}</p></div>
+                <div><p class="text-xs text-gray-400">Artículos</p><p class="text-2xl font-bold text-gray-900">${items.length}</p></div>
+                <div><p class="text-xs text-gray-400">Promedio</p><p class="text-2xl font-bold text-gray-900">${items.length>0?fmt(Math.round(total/items.length)):'$0'}</p></div>
+                <div><p class="text-xs text-gray-400">Más caro</p><p class="text-2xl font-bold text-gray-900">${items.length>0?fmt(Math.max(...items.map(p=>p.precio||0))):'$0'}</p></div>
+              </div>
+            </div>
+
+            ${catEntries.length > 0 ? `
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+              <h3 class="font-bold text-gray-900 mb-4">🏷️ Por categoría</h3>
+              <div class="space-y-3">${catEntries.map(([c,m]) => `<div><div class="flex justify-between text-sm mb-1"><span class="text-gray-600">${c}</span><span class="font-semibold">${fmt(m)}</span></div><div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden"><div class="h-full bg-brand-400 rounded-full" style="width:${(m/total*100).toFixed(0)}%"></div></div></div>`).join('')}</div>
+            </div>` : ''}
+
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+              <h3 class="font-bold text-gray-900 mb-4">📈 Gráficos</h3>
+              <canvas id="chart-categorias" height="200"></canvas>
+            </div>
+
+            ${Object.keys(metodos).length > 0 ? `
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+              <h3 class="font-bold text-gray-900 mb-4">💳 Medios de pago</h3>
+              <div class="space-y-2">${Object.entries(metodos).map(([m,t]) => `<div class="flex justify-between text-sm"><span>${m}</span><span class="font-semibold">${fmt(t)}</span></div>`).join('')}</div>
+            </div>` : ''}
+
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+              <h3 class="font-bold text-gray-900 mb-4">📋 Resumen</h3>
+              <div class="space-y-2 text-sm">
+                <p class="flex justify-between"><span class="text-gray-500">Estado</span><span class="font-semibold">${e.label}</span></p>
+                <p class="flex justify-between"><span class="text-gray-500">Productos</span><span class="font-semibold">${items.length}</span></p>
+                <p class="flex justify-between"><span class="text-gray-500">Total</span><span class="font-semibold">${fmt(total)}</span></p>
+                <p class="flex justify-between"><span class="text-gray-500">Comisión</span><span class="font-semibold text-brand-600">${fmt(comision)}</span></p>
+                <p class="flex justify-between"><span class="text-gray-500">Al dueño</span><span class="font-semibold text-cta-600">${fmt(pDuenio)}</span></p>
+                <p class="flex justify-between"><span class="text-gray-500">Remito</span><span class="font-semibold ${v.remitoEnviado?'text-cta-600':'text-gray-400'}">${v.remitoEnviado?'Enviado ✓':'Pendiente'}</span></p>
+              </div>
+            </div>
+          </div>
+        </div>`
+
+      if (catEntries.length > 0) {
+        setTimeout(() => {
+          if (chartInstance) chartInstance.destroy()
+          const ctx = document.getElementById('chart-categorias').getContext('2d')
+          chartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: { labels: catEntries.map(e => e[0]), datasets: [{ label: 'Vendido', data: catEntries.map(e => e[1]), backgroundColor: ['#f97316','#22c55e','#3b82f6','#a855f7','#ec4899','#f59e0b','#06b6d4','#84cc16'], borderRadius: 6 }] },
+            options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: v => '$' + v.toLocaleString('es-AR') } } } }
+          })
+        }, 100)
+      }
+    }
+
+    // ========== PRODUCTO FILTER ==========
+    function filtrarProductos() {
+      const q = document.getElementById('producto-search')?.value?.toLowerCase() || ''
+      document.querySelectorAll('.producto-row').forEach(row => {
+        row.style.display = row.querySelector('.nombre-cell')?.textContent.toLowerCase().includes(q) ? '' : 'none'
+      })
+    }
+
+    // ========== ACCIONES ==========
+    async function cambiarEstado(id, est) {
+      try { await authFetch(API + '/' + id + '/estado', { method: 'PUT', body: JSON.stringify({ estado: est }) }); await load() } catch { alert('Error') }
+    }
+
+    async function cambiarComision(id) {
+      const v = ventas.find(x => x.id === id)
+      if (!v) return
+      v.comision = Number(document.getElementById('comision-input').value)
+      try { await authFetch(API + '/' + id, { method: 'PUT', body: JSON.stringify(v) }) } catch {}
+    }
+
+    async function guardarDuenio(id) {
+      const v = ventas.find(x => x.id === id)
+      if (!v) return
+      v.duenio = { nombre: document.getElementById('d-nombre').value, telefono: document.getElementById('d-tel').value, email: document.getElementById('d-email').value }
+      try { await authFetch(API + '/' + id, { method: 'PUT', body: JSON.stringify(v) }); await load() } catch { alert('Error') }
+    }
+
+    async function eliminarProducto(vid, pid) {
+      if (!confirm('¿Eliminar?')) return
+      try { await authFetch(API + '/' + vid + '/productos/' + pid, { method: 'DELETE' }); await load() } catch { alert('Error') }
+    }
+
+    function generarTextoRemito(v) {
+      const items = v.productos || []
+      const total = items.reduce((s, p) => s + (p.precio || 0), 0)
+      const com = Math.round(total * (v.comision || 0) / 100)
+      const fechasStr = v.dias ? v.dias.map(d => fechaLocal(d.fecha) + (d.liquidacion ? ' (Liquidación)' : '')).join(', ') : fechaLocal(v.fecha)
+      let msg = `🧾 *REMITO - ${v.titulo}*%0A📅 ${fechasStr}%0A📍 ${v.barrio}%0A%0A*Artículos:*%0A`
+      items.forEach((p, i) => {
+        msg += `${i+1}. ${p.nombre}${p.categoria ? ' ('+p.categoria+')' : ''} - $${Number(p.precio).toLocaleString('es-AR')}%0A`
+        if (p.comprador) msg += `   → ${p.comprador}${p.contacto ? ' - '+p.contacto : ''}%0A`
+      })
+      msg += `%0A*Total: $${Number(total).toLocaleString('es-AR')}*%0A`
+      msg += `Comisión EH (${v.comision||0}%): $${Number(com).toLocaleString('es-AR')}%0A`
+      msg += `Al dueño: $${Number(total-com).toLocaleString('es-AR')}%0A%0A`
+      msg += `Ernestina Hi - Mendoza`
+      return msg
+    }
+
+    async function enviarRemitoWA(id) {
+      const v = ventas.find(x => x.id === id)
+      if (!v || !v.productos?.length) return
+      const tel = v.duenio?.telefono || '5492612345678'
+      let msg = generarTextoRemito(v)
+      if (v.duenio?.nombre) msg = `Hola ${v.duenio.nombre}!%0A%0A` + msg
+      window.open(`https://wa.me/${tel.replace(/\D/g,'')}?text=${msg}`, '_blank')
+      v.remitoEnviado = true
+      try { await authFetch(API + '/' + id, { method: 'PUT', body: JSON.stringify(v) }); await load() } catch {}
+    }
+
+    function enviarRemitoEmail(id) {
+      const v = ventas.find(x => x.id === id)
+      if (!v || !v.productos?.length) return
+      const email = v.duenio?.email || ''
+      const items = v.productos || []
+      const total = items.reduce((s, p) => s + (p.precio || 0), 0)
+      const fecStr = v.dias ? v.dias.map(d => fechaLocal(d.fecha) + (d.liquidacion ? ' (Liquidación)' : '')).join(', ') : fechaLocal(v.fecha)
+      let body = `REMITO - ${v.titulo}\n${fecStr}\n${v.barrio}\n\nArtículos:\n`
+      items.forEach((p, i) => { body += `${i+1}. ${p.nombre} - $${Number(p.precio).toLocaleString('es-AR')}\n` })
+      body += `\nTotal: $${Number(total).toLocaleString('es-AR')}\n\nErnestina Hi - Mendoza`
+      window.open(`mailto:${email}?subject=Remito - ${encodeURIComponent(v.titulo)}&body=${encodeURIComponent(body)}`, '_blank')
+      v.remitoEnviado = true
+      authFetch(API + '/' + id, { method: 'PUT', body: JSON.stringify(v) })
+    }
+
+    function imprimirRemito(id) {
+      const v = ventas.find(x => x.id === id)
+      if (!v || !v.productos?.length) return
+      const items = v.productos || []
+      const total = items.reduce((s, p) => s + (p.precio || 0), 0)
+      const com = Math.round(total * (v.comision || 0) / 100)
+      const fechasStr = v.dias ? v.dias.map(d => fechaLocal(d.fecha) + (d.liquidacion ? ' (Liquidación)' : '')).join(' — ') : fechaLocal(v.fecha)
+      const w = window.open('', '_blank')
+      w.document.write(`<html><head><meta charset="utf-8"><title>Remito - ${v.titulo}</title><style>body{font-family:sans-serif;padding:40px;max-width:600px;margin:auto}h1{font-size:20px;color:#ea580c}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{padding:8px 12px;text-align:left;border-bottom:1px solid #eee}th{color:#666;font-size:12px;text-transform:uppercase}.total{font-size:18px;font-weight:bold;text-align:right;margin-top:12px}.footer{color:#999;font-size:12px;margin-top:30px;text-align:center}</style></head><body>
+        <h1>🧾 ${v.titulo}</h1>
+        <p style="color:#666">${fechasStr} · ${v.barrio}</p>
+        <table><thead><tr><th>Artículo</th><th>Categoría</th><th>Precio</th></tr></thead><tbody>
+        ${items.map(p => `<tr><td>${p.nombre}</td><td>${p.categoria || '-'}</td><td>$${Number(p.precio).toLocaleString('es-AR')}</td></tr>`).join('')}
+        </tbody></table>
+        <div class="total">Total: $${Number(total).toLocaleString('es-AR')}</div>
+        <p>Comisión EH (${v.comision||0}%): $${Number(com).toLocaleString('es-AR')} · Al dueño: $${Number(total-com).toLocaleString('es-AR')}</p>
+        <div class="footer">Ernestina Hi · Mendoza, Argentina</div>
+        <script>window.onload=function(){window.print();window.close()}<\/script>
+      </body></html>`)
+      w.document.close()
+    }
+
+    function exportarCSV(id) {
+      const v = ventas.find(x => x.id === id)
+      if (!v || !v.productos?.length) return
+      let csv = 'Artículo,Categoría,Precio,Comprador,Contacto,Medio de pago\n'
+      v.productos.forEach(p => { csv += `"${p.nombre}","${p.categoria||''}",${p.precio||0},"${p.comprador||''}","${p.contacto||''}","${p.metodoPago||''}"\n` })
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `remito_${v.id}.csv`; a.click()
+    }
+
+    async function hacerBackup() {
+      try { const r = await authFetch('/api/backup', { method: 'POST' }); const d = await r.json(); alert('Backup creado: ' + d.file) } catch { alert('Error') }
+    }
+
+    async function enviarRecordatorio(id) {
+      try {
+        const r = await authFetch('/api/ventas/' + id + '/recordatorio', { method: 'POST' })
+        const d = await r.json()
+        if (d.whatsapp) window.open(d.whatsapp, '_blank')
+      } catch { alert('Error') }
+    }
+
+    function mostrarQR(id) {
+      const v = ventas.find(x => x.id === id)
+      if (!v) return
+      const url = window.location.origin + '/venta/' + id
+      const modal = document.createElement('div'); modal.className = 'modal fixed inset-0 z-50 items-center justify-center bg-black/50 backdrop-blur-sm p-4'
+      modal.innerHTML = `<div class="bg-white rounded-2xl p-6 sm:p-8 shadow-2xl text-center max-w-xs w-full">
+        <h3 class="font-bold text-gray-900 text-lg mb-1">${v.titulo}</h3>
+        <p class="text-sm text-gray-500 mb-4">${v.barrio}</p>
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(url)}" alt="QR" class="mx-auto w-48 sm:w-64 h-auto rounded-xl shadow-sm" />
+        <p class="text-xs text-gray-400 mt-3">Escané para ver la venta</p>
+        <button onclick="this.closest('.modal').remove()" class="mt-4 px-6 py-2 rounded-full text-sm font-medium text-gray-600 hover:bg-gray-100">Cerrar</button>
+      </div>`
+      document.body.appendChild(modal); setTimeout(() => modal.classList.add('open'), 10)
+    }
+
+    function compartirVenta(id) {
+      const v = ventas.find(x => x.id === id)
+      if (!v) return
+      const url = window.location.origin + '/venta/' + id
+      const fec = v.dias ? v.dias[0].fecha : v.fecha
+      const msg = encodeURIComponent(`🏪 ${v.titulo}\n📍 ${v.barrio}\n📅 ${fec.replace(/-/g,'/')}\n\n${url}`)
+      if (navigator.share) {
+        navigator.share({ title: v.titulo, text: `${v.titulo} - ${v.barrio}`, url })
+      } else {
+        window.open(`https://wa.me/?text=${msg}`, '_blank')
+      }
+    }
+
+    // ========== AGREGAR DÍA ==========
+    function agregarDia(fecha = '', horario = '', liquidacion = false) {
+      const contenedor = document.getElementById('contenedor-dias')
+      if (!contenedor) return
+      const div = document.createElement('div')
+      div.className = 'dia-row flex flex-wrap items-center gap-3 p-3 bg-gray-50 rounded-xl'
+      div.innerHTML = `
+        <input type="date" name="dfecha" value="${fecha}" required class="w-full sm:w-auto px-3 py-2 rounded-lg border border-gray-200 text-sm outline-none focus:border-brand-400" />
+        <input type="text" name="dhorario" value="${horario || '10:00 – 18:00'}" placeholder="10:00 – 18:00" class="flex-1 min-w-[120px] px-3 py-2 rounded-lg border border-gray-200 text-sm outline-none focus:border-brand-400" />
+        <label class="flex items-center gap-1.5 text-xs whitespace-nowrap cursor-pointer">
+          <input type="checkbox" name="dliquidacion" ${liquidacion ? 'checked' : ''} class="rounded" /> Liquidación
+        </label>
+        <button type="button" onclick="if(document.querySelectorAll('.dia-row').length>1){this.closest('.dia-row').remove()}" class="text-red-400 hover:text-red-600 text-sm px-2" title="Eliminar día">✕</button>`
+      contenedor.appendChild(div)
+    }
+
+    // ========== MODAL VENTA ==========
+    function openVentaModal(id) {
+      const v = id ? ventas.find(x => x.id === id) : null
+      const cats = ['Muebles','Electrodomésticos','Electrónica','Decoración','Vajilla','Ropa','Herramientas','Libros','Antigüedades','Iluminación','Juguetes','Otros']
+
+      const modal = document.createElement('div'); modal.className = 'modal fixed inset-0 z-50 items-center justify-center bg-black/40 backdrop-blur-sm p-4'
+      modal.innerHTML = `<div class="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
+        <div class="flex items-center justify-between p-6 border-b border-gray-100"><h2 class="text-lg font-bold font-display text-gray-900">${v?'Editar':'Nueva'} Venta</h2><button onclick="this.closest('.modal').remove()" class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400">✕</button></div>
+        <form class="p-6 space-y-4" onsubmit="guardarVenta(event,${id||'null'})">
+          <input type="hidden" name="estado" value="${v?.estado||'programada'}" />
+          <div><label class="text-sm font-medium text-gray-700 mb-1">Título</label><input name="titulo" value="${v?.titulo||''}" required class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-brand-400 outline-none text-sm" /></div>
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-sm font-medium text-gray-700">Días</label>
+              <button type="button" onclick="agregarDia()" class="text-sm text-brand-600 hover:text-brand-700 font-semibold flex items-center gap-1">+ Agregar día</button>
+            </div>
+            <div id="contenedor-dias" class="space-y-2"></div>
+          </div>
+          <div class="grid sm:grid-cols-3 gap-4">
+            <div><label class="text-sm font-medium text-gray-700 mb-1">Dirección</label><input name="direccion" value="${v?.direccion||''}" required class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-brand-400 outline-none text-sm" /></div>
+            <div><label class="text-sm font-medium text-gray-700 mb-1">Barrio</label><input name="barrio" value="${v?.barrio||''}" required class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-brand-400 outline-none text-sm" /></div>
+            <div><label class="text-sm font-medium text-gray-700 mb-1">Comisión %</label><input name="comision" type="number" value="${v?.comision||20}" min="0" max="100" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-brand-400 outline-none text-sm" /></div>
+          </div>
+          <div><label class="text-sm font-medium text-gray-700 mb-1">Link Maps</label><input name="mapa" value="${v?.mapa||''}" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 outline-none text-sm" /></div>
+          <div><label class="text-sm font-medium text-gray-700 mb-1">Descripción</label><textarea name="descripcion" rows="3" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 outline-none text-sm resize-none">${v?.descripcion||''}</textarea></div>
+          <div><label class="text-sm font-medium text-gray-700 mb-1">Categorías</label><div class="flex flex-wrap gap-2">${cats.map(c => `<label class="cursor-pointer"><input type="checkbox" name="categorias" value="${c}" ${(v?.categorias||[]).includes(c)?'checked':''} class="hidden peer" /><span class="block px-3 py-1.5 rounded-full text-xs font-medium border border-gray-200 bg-white text-gray-600 peer-checked:bg-brand-100 peer-checked:text-brand-700 peer-checked:border-brand-300 transition-all">${c}</span></label>`).join('')}</div></div>
+          <div class="pt-4 flex gap-3 justify-end border-t border-gray-100">
+            <button type="button" onclick="this.closest('.modal').remove()" class="px-6 py-2.5 rounded-full text-sm font-medium text-gray-600 hover:bg-gray-100">Cancelar</button>
+            <button type="submit" class="px-6 py-2.5 rounded-full text-sm font-semibold text-white bg-brand-500 hover:bg-brand-600 shadow-sm">Guardar</button>
+          </div>
+        </form></div>`
+      document.body.appendChild(modal); setTimeout(() => modal.classList.add('open'), 10)
+      if (v?.dias?.length) {
+        v.dias.forEach(d => agregarDia(d.fecha, d.horario, d.liquidacion))
+      } else if (v?.fecha) {
+        agregarDia(v.fecha, v.horario)
+      } else {
+        agregarDia()
+      }
+    }
+
+    async function guardarVenta(e, id) {
+      e.preventDefault(); const fd = new FormData(e.target)
+      const dias = []
+      document.querySelectorAll('#contenedor-dias .dia-row').forEach(row => {
+        dias.push({
+          fecha: row.querySelector('[name="dfecha"]').value,
+          horario: row.querySelector('[name="dhorario"]').value,
+          liquidacion: row.querySelector('[name="dliquidacion"]').checked
+        })
+      })
+      const fechaInicio = dias[0]?.fecha || ''
+      const fechaFin = dias[dias.length-1]?.fecha || ''
+      const data = { titulo: fd.get('titulo'), fecha: fechaInicio, fechaFin, horario: dias.map(d => d.horario).join(' / '), dias, direccion: fd.get('direccion'), barrio: fd.get('barrio'), mapa: fd.get('mapa')||'', descripcion: fd.get('descripcion')||'', imagen: '', categorias: [...e.target.querySelectorAll('[name="categorias"]:checked')].map(cb=>cb.value), estado: fd.get('estado')||'programada', comision: Number(fd.get('comision'))||20 }
+      try {
+        if (id) { const v = ventas.find(x=>x.id===id); data.productos=v?.productos||[]; data.duenio=v?.duenio||{nombre:'',telefono:'',email:''}; data.remitoEnviado=v?.remitoEnviado||false; await authFetch(API+'/'+id,{method:'PUT',body:JSON.stringify(data)}) }
+        else { data.productos=[]; data.duenio={nombre:'',telefono:'',email:''}; data.remitoEnviado=false; await authFetch(API,{method:'POST',body:JSON.stringify(data)}) }
+        e.target.closest('.modal').remove(); await load()
+      } catch { alert('Error') }
+    }
+
+    // ========== MODAL PRODUCTO ==========
+    function openProductoModal() {
+      const modal = document.createElement('div'); modal.className = 'modal fixed inset-0 z-50 items-center justify-center bg-black/40 backdrop-blur-sm p-4'
+      modal.innerHTML = `<div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl">
+        <div class="flex items-center justify-between p-6 border-b border-gray-100"><h2 class="text-lg font-bold font-display text-gray-900">Agregar artículo</h2><button onclick="this.closest('.modal').remove()" class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400">✕</button></div>
+        <form class="p-6 space-y-4" onsubmit="guardarProducto(event)">
+          <div><label class="text-sm font-medium text-gray-700 mb-1">Nombre</label><input name="nombre" required class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-cta-400 outline-none text-sm" /></div>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div><label class="text-sm font-medium text-gray-700 mb-1">Precio</label><input name="precio" type="number" min="0" required class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-cta-400 outline-none text-sm" /></div>
+            <div><label class="text-sm font-medium text-gray-700 mb-1">Categoría</label><select name="categoria" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-cta-400 outline-none text-sm bg-white"><option value="">-</option><option>Muebles</option><option>Electrodomésticos</option><option>Electrónica</option><option>Decoración</option><option>Vajilla</option><option>Ropa</option><option>Herramientas</option><option>Libros</option><option>Antigüedades</option><option>Iluminación</option><option>Juguetes</option><option>Otros</option></select></div>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div><label class="text-sm font-medium text-gray-700 mb-1">Comprador</label><input name="comprador" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-cta-400 outline-none text-sm" /></div>
+            <div><label class="text-sm font-medium text-gray-700 mb-1">Contacto</label><input name="contacto" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-cta-400 outline-none text-sm" /></div>
+          </div>
+          <div><label class="text-sm font-medium text-gray-700 mb-1">Medio de pago</label><div class="flex gap-2">${['Efectivo','Transferencia','Débito','Crédito','Otro'].map(m => `<label class="cursor-pointer"><input type="radio" name="metodoPago" value="${m}" class="hidden peer" /><span class="block px-4 py-2 rounded-full text-xs font-medium border border-gray-200 bg-white text-gray-600 peer-checked:bg-cta-100 peer-checked:text-cta-700 peer-checked:border-cta-300 transition-all">${m}</span></label>`).join('')}</div></div>
+          <div><label class="text-sm font-medium text-gray-700 mb-1">Imagen (opcional)</label><input type="file" accept="image/*" onchange="previewImg(event)" class="w-full text-sm" /><input name="imagen" type="hidden" /></div>
+          <div id="img-preview" class="hidden"><img class="h-20 rounded-lg shadow-sm" /></div>
+          <div class="pt-4 flex gap-3 justify-end border-t border-gray-100">
+            <button type="button" onclick="this.closest('.modal').remove()" class="px-6 py-2.5 rounded-full text-sm font-medium text-gray-600 hover:bg-gray-100">Cancelar</button>
+            <button type="submit" class="px-6 py-2.5 rounded-full text-sm font-semibold text-white bg-cta-500 hover:bg-cta-600 shadow-sm">Agregar</button>
+          </div>
+        </form></div>`
+      document.body.appendChild(modal); setTimeout(() => modal.classList.add('open'), 10)
+    }
+
+    async function previewImg(e) {
+      const file = e.target.files[0]; if (!file) return
+      const reader = new FileReader()
+      reader.onload = async () => {
+        try {
+          const r = await authFetch('/api/upload', { method: 'POST', body: JSON.stringify({ image: reader.result }) })
+          const d = await r.json()
+          if (d.url) { e.target.form.querySelector('[name="imagen"]').value = d.url; document.getElementById('img-preview').classList.remove('hidden'); document.getElementById('img-preview').querySelector('img').src = d.url }
+        } catch { alert('Error al subir imagen') }
+      }
+      reader.readAsDataURL(file)
+    }
+
+    async function guardarProducto(e) {
+      e.preventDefault(); const fd = new FormData(e.target)
+      const data = { nombre: fd.get('nombre'), precio: Number(fd.get('precio')), categoria: fd.get('categoria')||'', comprador: fd.get('comprador')||'', contacto: fd.get('contacto')||'', metodoPago: fd.get('metodoPago')||'', imagen: fd.get('imagen')||'', fechaVenta: new Date().toISOString() }
+      try { await authFetch(API+'/'+currentVentaId+'/productos',{method:'POST',body:JSON.stringify(data)}); e.target.closest('.modal').remove(); await load() } catch { alert('Error') }
+    }
+
+    // ========== USERS MANAGEMENT (admin only) ==========
+    function renderUsers(app) {
+      app.innerHTML = `
+        <div class="flex items-center justify-between mb-8 flex-wrap gap-4">
+          <div><h1 class="text-2xl font-bold font-display text-gray-900">Usuarios</h1><p class="text-sm text-gray-500 mt-1">Gestioná los vendedores del sistema.</p></div>
+          <button onclick="openUserModal()" class="bg-brand-500 hover:bg-brand-600 text-white font-semibold px-5 py-2.5 rounded-full text-sm transition-all shadow-sm flex items-center gap-2"><span class="text-lg leading-none">+</span> Nuevo usuario</button>
+        </div>
+        <div id="users-list" class="space-y-3"></div>`
+      cargarUsers()
+    }
+
+    async function cargarUsers() {
+      try {
+        const r = await authFetch('/api/users')
+        users = await r.json()
+        document.getElementById('users-list').innerHTML = users.map(u => `
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="font-bold text-gray-900">${u.nombre || u.username}</span>
+                  <span class="text-xs px-2.5 py-0.5 rounded-full ${u.role === 'admin' ? 'bg-brand-100 text-brand-700' : 'bg-gray-100 text-gray-600'}">${u.role === 'admin' ? 'Admin' : 'Vendedor'}</span>
+                </div>
+                <p class="text-sm text-gray-500">@${u.username}${u.email ? ' · '+u.email : ''}${u.telefono ? ' · '+u.telefono : ''}</p>
+                <p class="text-xs text-gray-400 mt-1">Comisión: ${u.comision}%</p>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="openUserModal(${u.id})" class="text-sm text-gray-500 hover:text-brand-600 px-3 py-1">Editar</button>
+                <button onclick="eliminarUser(${u.id})" class="text-sm text-red-400 hover:text-red-600 px-3 py-1">Eliminar</button>
+              </div>
+            </div>
+          </div>`).join('')
+      } catch { document.getElementById('users-list').innerHTML = '<p class="text-gray-400 text-center py-8">Error al cargar</p>' }
+    }
+
+    function openUserModal(id) {
+      const u = id ? users.find(x => x.id === id) : null
+      const modal = document.createElement('div'); modal.className = 'modal fixed inset-0 z-50 items-center justify-center bg-black/40 backdrop-blur-sm p-4'
+      modal.innerHTML = `<div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl">
+        <div class="flex items-center justify-between p-6 border-b border-gray-100"><h2 class="text-lg font-bold font-display text-gray-900">${u?'Editar':'Nuevo'} usuario</h2><button onclick="this.closest('.modal').remove()" class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400">✕</button></div>
+        <form class="p-6 space-y-4" onsubmit="guardarUser(event,${id||'null'})">
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div><label class="text-sm font-medium text-gray-700 mb-1">Usuario</label><input name="username" value="${u?.username||''}" ${u?'readonly':''} required class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-brand-400 outline-none text-sm" /></div>
+            <div><label class="text-sm font-medium text-gray-700 mb-1">Contraseña</label><input name="password" type="text" value="" placeholder="${u?'(dejar vacío = sin cambios)':'requerido'}" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-brand-400 outline-none text-sm" /></div>
+          </div>
+          <div><label class="text-sm font-medium text-gray-700 mb-1">Nombre</label><input name="nombre" value="${u?.nombre||''}" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-brand-400 outline-none text-sm" /></div>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div><label class="text-sm font-medium text-gray-700 mb-1">Teléfono</label><input name="telefono" value="${u?.telefono||''}" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-brand-400 outline-none text-sm" /></div>
+            <div><label class="text-sm font-medium text-gray-700 mb-1">Email</label><input name="email" value="${u?.email||''}" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-brand-400 outline-none text-sm" /></div>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div><label class="text-sm font-medium text-gray-700 mb-1">Rol</label><select name="role" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 outline-none text-sm bg-white"><option value="vendedor" ${u?.role==='vendedor'?'selected':''}>Vendedor</option><option value="admin" ${u?.role==='admin'?'selected':''}>Admin</option></select></div>
+            <div><label class="text-sm font-medium text-gray-700 mb-1">Comisión %</label><input name="comision" type="number" value="${u?.comision||20}" min="0" max="100" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 outline-none text-sm" /></div>
+          </div>
+          <div class="pt-4 flex gap-3 justify-end border-t border-gray-100">
+            <button type="button" onclick="this.closest('.modal').remove()" class="px-6 py-2.5 rounded-full text-sm font-medium text-gray-600 hover:bg-gray-100">Cancelar</button>
+            <button type="submit" class="px-6 py-2.5 rounded-full text-sm font-semibold text-white bg-brand-500 hover:bg-brand-600 shadow-sm">Guardar</button>
+          </div>
+        </form></div>`
+      document.body.appendChild(modal); setTimeout(() => modal.classList.add('open'), 10)
+    }
+
+    async function guardarUser(e, id) {
+      e.preventDefault(); const fd = new FormData(e.target)
+      const data = { username: fd.get('username'), password: fd.get('password'), nombre: fd.get('nombre'), telefono: fd.get('telefono'), email: fd.get('email'), role: fd.get('role'), comision: Number(fd.get('comision')) }
+      try {
+        if (id) { await authFetch('/api/users/'+id, {method:'PUT', body:JSON.stringify(data)}) }
+        else { await authFetch('/api/users', {method:'POST', body:JSON.stringify(data)}) }
+        e.target.closest('.modal').remove(); cargarUsers()
+      } catch { alert('Error') }
+    }
+
+    async function eliminarUser(id) {
+      if (!confirm('¿Eliminar este usuario?')) return
+      try { await authFetch('/api/users/'+id, {method:'DELETE'}); cargarUsers() } catch { alert('Error') }
+    }
+
+    // ========== SSE (tiempo real) + Notificaciones ==========
+    let sseConnected = false
+    function notificar(titulo, cuerpo) {
+      if (!('Notification' in window)) return
+      if (Notification.permission === 'granted') new Notification(titulo, { body: cuerpo, icon: '/static/eh-icon.svg' })
+      else if (Notification.permission === 'default') Notification.requestPermission()
+    }
+    function conectarSSE() {
+      if (sseConnected) return
+      try {
+        const es = new EventSource('/api/events')
+        es.addEventListener('venta', (e) => {
+          const d = JSON.parse(e.data)
+          if (currentView !== 'detail') load()
+          if (d.action === 'create') notificar('Nueva venta', d.id ? 'Venta creada' : '')
+          if (d.action === 'estado') notificar('Estado actualizado', 'Venta ' + (d.estado || ''))
+        })
+        es.addEventListener('producto', () => { if (currentView === 'detail') load() })
+        es.onopen = () => { sseConnected = true }
+        es.onerror = () => { sseConnected = false; setTimeout(conectarSSE, 5000) }
+      } catch {}
+    }
+
+    // ========== QR SCANNER ==========
+    function openScanner() {
+      if (typeof Html5Qrcode === 'undefined') {
+        const s = document.createElement('script')
+        s.src = 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js'
+        s.onload = () => abrirScanner()
+        document.head.appendChild(s)
+        return
+      }
+      abrirScanner()
+    }
+    function abrirScanner() {
+      const modal = document.createElement('div'); modal.className = 'modal fixed inset-0 z-50 items-center justify-center bg-black/60 backdrop-blur-sm p-4'
+      modal.innerHTML = `<div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+        <div class="flex items-center justify-between p-4 border-b border-gray-100">
+          <h2 class="font-bold text-gray-900">Escanear QR</h2>
+          <button onclick="this.closest('.modal').remove()" class="text-gray-400 hover:text-gray-600">✕</button>
+        </div>
+        <div id="scanner-container" class="p-4"></div>
+        <p id="scanner-result" class="text-center text-sm text-gray-500 pb-4 px-4"></p>
+      </div>`
+      document.body.appendChild(modal); setTimeout(() => modal.classList.add('open'), 10)
+      const container = document.getElementById('scanner-container')
+      const resultP = document.getElementById('scanner-result')
+      const scanner = new Html5Qrcode('scanner-container')
+      scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 250, height: 250 } },
+        (decodedText) => {
+          scanner.stop().catch(() => {})
+          const match = decodedText.match(/\/venta\/(\d+)/)
+          if (match) {
+            modal.remove()
+            goToDetail(parseInt(match[1]))
+          } else {
+            resultP.textContent = 'QR invalido: ' + decodedText.substring(0, 40)
+          }
+        },
+        () => {}
+      ).catch(e => { resultP.textContent = 'Error al iniciar camara: ' + e.message })
+    }
+
+    // ========== INIT ==========
+    document.addEventListener('DOMContentLoaded', () => {
+      // Show user info in header
+      if (EH_USER.nombre) {
+        document.getElementById('header-user').textContent = EH_USER.nombre
+        document.getElementById('header-user').classList.remove('hidden')
+      }
+      document.getElementById('header-role').textContent = ES_ADMIN ? 'Admin' : 'Vendedor'
+      load()
+      conectarSSE()
+    })
+  </script>
+</body>
+</html>

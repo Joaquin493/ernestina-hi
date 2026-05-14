@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>Flyer - {{ venta.titulo }}</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Helvetica Neue',Arial,sans-serif;background:#f5f5f5;display:flex;justify-content:center;padding:40px 20px}
+  .flyer{max-width:500px;width:100%;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.15)}
+  .header{background:linear-gradient(135deg,#ea580c,#f97316);color:#fff;padding:40px 30px 30px;text-align:center}
+  .header h1{font-size:28px;font-weight:800;margin-bottom:6px;letter-spacing:-.5px}
+  .header .tag{font-size:13px;opacity:.85;font-weight:500;letter-spacing:1px;text-transform:uppercase}
+  .badge{display:inline-block;background:rgba(255,255,255,.2);padding:4px 14px;border-radius:20px;font-size:12px;font-weight:600;margin-top:12px}
+  .body{padding:30px}
+  .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+  .info-item{background:#f9fafb;border-radius:14px;padding:14px 16px}
+  .info-item .label{font-size:11px;text-transform:uppercase;color:#9ca3af;font-weight:600;letter-spacing:.5px;margin-bottom:4px}
+  .info-item .value{font-size:15px;font-weight:600;color:#1f2937}
+  .info-item.full{grid-column:1/-1}
+  .days{margin-bottom:24px}
+  .days h3{font-size:13px;text-transform:uppercase;color:#9ca3af;margin-bottom:10px;letter-spacing:.5px}
+  .day-chip{display:inline-flex;align-items:center;gap:8px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px 14px;margin:0 6px 8px 0;font-size:13px;font-weight:600;color:#c2410c}
+  .day-chip .liq{background:#ea580c;color:#fff;font-size:10px;padding:2px 8px;border-radius:6px;font-weight:700}
+  .desc{font-size:14px;color:#6b7280;line-height:1.5;margin-bottom:24px}
+  .qr-section{text-align:center;padding:20px;background:#f9fafb;border-radius:16px}
+  .qr-section img{width:180px;height:180px;display:block;margin:0 auto 12px}
+  .qr-section p{font-size:12px;color:#9ca3af}
+  .footer{text-align:center;padding:20px 30px;border-top:1px solid #f3f4f6;font-size:12px;color:#d1d5db}
+  @media print{body{padding:0;background:#fff}.flyer{box-shadow:none;border-radius:0}}
+</style>
+</head>
+<body>
+<div class="flyer">
+  <div class="header">
+    <div class="tag">{{ data.negocio.nombre }}</div>
+    <h1>{{ venta.titulo }}</h1>
+    <span class="badge">{{ '🟢 En curso' if venta.estado == 'activa' else '✅ Finalizada' if venta.estado == 'finalizada' else '📅 Próximamente' }}</span>
+  </div>
+  <div class="body">
+    <div class="info-grid">
+      <div class="info-item">
+        <div class="label">Dirección</div>
+        <div class="value">{{ venta.direccion }}</div>
+      </div>
+      <div class="info-item">
+        <div class="label">Barrio</div>
+        <div class="value">{{ venta.barrio }}</div>
+      </div>
+      {% if venta.dias %}
+      <div class="info-item full">
+        <div class="label">Días y horarios</div>
+        <div class="days" style="margin-bottom:0">
+          {% for d in venta.dias %}
+          <span class="day-chip">{{ d.fecha[8:10] }}/{{ d.fecha[5:7] }} · {{ d.horario }}{% if d.liquidacion %} <span class="liq">LIQUIDACIÓN</span>{% endif %}</span>
+          {% endfor %}
+        </div>
+      </div>
+      {% else %}
+      <div class="info-item">
+        <div class="label">Fecha</div>
+        <div class="value">{{ venta.fecha[8:10] }}/{{ venta.fecha[5:7] }}/{{ venta.fecha[:4] }}</div>
+      </div>
+      <div class="info-item">
+        <div class="label">Horario</div>
+        <div class="value">{{ venta.horario }}</div>
+      </div>
+      {% endif %}
+    </div>
+    {% if venta.descripcion %}
+    <div class="desc">{{ venta.descripcion }}</div>
+    {% endif %}
+    <div class="qr-section">
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data={{ base_url }}/venta/{{ venta.id }}" alt="QR" />
+      <p>Escané para más información</p>
+    </div>
+  </div>
+  <div class="footer">{{ data.negocio.nombre }} · {{ data.negocio.ubicacion }}</div>
+</div>
+<script>window.onload=function(){window.print()}</script>
+</body>
+</html>

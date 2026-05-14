@@ -1,0 +1,62 @@
+{
+  "negocio": {
+    "nombre": "Ernestina Hi",
+    "tagline": "Tesoros con historia, precios de garaje",
+    "descripcion": "Ventas de garaje en Mendoza. Ayudamos a familias a vaciar hogares con historias.",
+    "whatsapp": "5492612345678",
+    "whatsappLink": "https://wa.me/5492612345678",
+    "email": "ernestinahi@gmail.com",
+    "instagram": "https://instagram.com/ernestinahi.ventas",
+    "instagramUser": "@ernestinahi.ventas",
+    "facebook": "https://facebook.com/ernestinahi",
+    "ubicacion": "Mendoza, Argentina",
+    "horarioAtencion": "Lunes a sábados de 9:00 a 20:00"
+  },
+  "hero": {
+    "tituloPrincipal": "Cada casa cuenta una historia.",
+    "tituloSecundario": "Encontrá la tuya.",
+    "subtitulo": "Ventas de garaje en Mendoza. Muebles, electrodomésticos, decoración y más, a precios que cuentan historias.",
+    "ctaPrimario": "Ver próximas ventas",
+    "ctaSecundario": "Explorar ventas"
+  },
+  "comoFunciona": {
+    "pasos": [
+      { "icono": "search", "titulo": "Encontrá la venta", "descripcion": "Revisá nuestro calendario de ventas de garaje y elegí la que más te llame la atención." },
+      { "icono": "map-pin", "titulo": "Visitá", "descripcion": "Vení en persona a la venta de garaje y encontrá tu próximo tesoro." },
+      { "icono": "package", "titulo": "Llevátelo", "descripcion": "Pagá en efectivo o transferencia y disfrutá tu hallazgo. Cada objeto tiene una historia." }
+    ]
+  },
+  "vaciamos": {
+    "titulo": "¿Necesitás vaciar una casa?",
+    "descripcion": "Entendemos que vaciar un hogar no es solo mudar objetos. A veces hay historias, recuerdos y decisiones difíciles. Nosotros nos encargamos de todo con respeto, profesionalismo y transparencia. Clasificamos, organizamos y vendemos cada artículo para que vos recibas el valor real de lo que hay.",
+    "razones": ["Fallecimiento de un ser querido", "Migración al exterior", "Mudanza o downsizing", "Necesidad puntual de liquidez", "Herencias y sucesiones"],
+    "cta": "Conversemos sin compromiso",
+    "nota": "Visita tu casa, tasación gratuita y sin cargo."
+  },
+  "galeria": [
+    { "id": 1, "imagen": "", "alt": "Sillón vintage de cuero", "categoria": "Muebles" },
+    { "id": 2, "imagen": "", "alt": "Lámpara artesanal de hierro", "categoria": "Iluminación" },
+    { "id": 3, "imagen": "", "alt": "Máquina de escribir Underwood", "categoria": "Antigüedades" },
+    { "id": 4, "imagen": "", "alt": "Juego de copas de cristal", "categoria": "Vajilla" },
+    { "id": 5, "imagen": "", "alt": "Mesa de roble macizo", "categoria": "Muebles" },
+    { "id": 6, "imagen": "", "alt": "Vinilos y tocadiscos", "categoria": "Electrónica" }
+  ],
+  "testimonios": [
+    { "id": 1, "nombre": "Carolina M.", "texto": "Encontré un sillón de diseño por la mitad de lo que sale nuevo. Además, sabía que estaba ayudando a una familia. Hermosa experiencia.", "tipo": "compradora" },
+    { "id": 2, "nombre": "Hernán y Laura", "texto": "Tuvimos que vaciar la casa de mi mamá. Fue un proceso difícil, pero Ernestina Hi lo hizo todo más fácil. Profesionales y humanos. Recomendadísimos.", "tipo": "familia" },
+    { "id": 3, "nombre": "Martina G.", "texto": "Encontré una lámpara artesanal única en una venta de garaje. Pagué mucho menos de lo que vale, y el dueño feliz de que tenga un nuevo hogar.", "tipo": "compradora" }
+  ],
+  "suscripcion": {
+    "titulo": "Enterate primero de cada venta",
+    "descripcion": "Sin spam. Solo te avisamos cuando hay una nueva venta de garaje. Directo a tu WhatsApp o email."
+  },
+  "footer": {
+    "links": [
+      { "label": "Próximas Ventas", "href": "#ventas" },
+      { "label": "Cómo Funciona", "href": "#como-funciona" },
+      { "label": "Vaciamos tu Casa", "href": "#vaciamos" },
+      { "label": "Contacto", "href": "#contacto" }
+    ],
+    "copyright": "2026 Ernestina Hi. Todos los derechos reservados."
+  }
+}

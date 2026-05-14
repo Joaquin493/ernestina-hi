@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>Dashboard – Ernestina Hi</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script>tailwind.config={theme:{extend:{colors:{brand:{50:'#fff7ed',100:'#ffedd5',200:'#fed7aa',300:'#fdba74',400:'#fb923c',500:'#f97316',600:'#ea580c',700:'#c2410c',800:'#9a3412',900:'#7c2d12'},cta:{50:'#f0fdf4',100:'#dcfce7',200:'#bbf7d0',300:'#86efac',400:'#4ade80',500:'#22c55e',600:'#16a34a',700:'#15803d',800:'#166534',900:'#14532d'}},fontFamily:{display:['"DM Sans"','Inter','system-ui','sans-serif'],body:['Inter','system-ui','sans-serif']}}}}</script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>*,*::before,*::after{box-sizing:border-box}body{font-family:'Inter',system-ui,sans-serif;-webkit-text-size-adjust:100%}@media(max-width:640px){#stats .stat-card{padding:12px!important}#stats p.text-2xl{font-size:18px!important}}</style>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen">
+<header class="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-30">
+  <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+    <a href="/admin" class="flex items-center gap-3">
+      <span class="w-9 h-9 rounded-lg bg-brand-500 text-white flex items-center justify-center text-sm font-bold">EH</span>
+      <span class="font-bold font-display text-gray-900">Dashboard</span>
+    </a>
+    <a href="/admin" class="text-sm text-gray-500 hover:text-brand-600">← Admin</a>
+  </div>
+</header>
+<main class="max-w-6xl mx-auto px-4 py-8">
+  <div id="stats" class="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-4 mb-8"></div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+    <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-gray-100"><h3 class="font-bold text-gray-900 mb-4 text-sm sm:text-base">Ventas por mes</h3><canvas id="chart-meses" height="200"></canvas></div>
+    <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-gray-100"><h3 class="font-bold text-gray-900 mb-4 text-sm sm:text-base">Comisiones</h3><canvas id="chart-comisiones" height="200"></canvas></div>
+  </div>
+</main>
+<script>
+const TOKEN=localStorage.getItem('eh_token')
+if(!TOKEN)window.location.href='/login?next=/dashboard'
+async function load(){
+  try{
+    const r=await fetch('/api/dashboard',{headers:{'Authorization':'Bearer '+TOKEN}})
+    if(r.status===401){localStorage.removeItem('eh_token');window.location.href='/login?next=/dashboard';return}
+    const d=await r.json()
+    document.getElementById('stats').innerHTML=`
+      <div class="stat-card bg-white rounded-xl p-4 shadow-sm border border-gray-100"><p class="text-2xl font-bold text-gray-900">${d.total_ventas||0}</p><p class="text-xs text-gray-500">Ventas totales</p></div>
+      <div class="stat-card bg-white rounded-xl p-4 shadow-sm border border-gray-100"><p class="text-2xl font-bold text-cta-600">${d.activas||0}</p><p class="text-xs text-gray-500">Activas</p></div>
+      <div class="stat-card bg-white rounded-xl p-4 shadow-sm border border-gray-100"><p class="text-2xl font-bold text-brand-600">${d.finalizadas||0}</p><p class="text-xs text-gray-500">Finalizadas</p></div>
+      <div class="stat-card bg-white rounded-xl p-4 shadow-sm border border-gray-100"><p class="text-2xl font-bold text-gray-900">$${Number(d.total_vendido||0).toLocaleString('es-AR')}</p><p class="text-xs text-gray-500">Vendido</p></div>
+      <div class="stat-card bg-white rounded-xl p-4 shadow-sm border border-gray-100"><p class="text-2xl font-bold text-gray-900">${d.items_vendidos||0}</p><p class="text-xs text-gray-500">Artículos</p></div>
+      <div class="stat-card bg-white rounded-xl p-4 shadow-sm border border-gray-100"><p class="text-2xl font-bold text-brand-600">$${Number(d.comision_total||0).toLocaleString('es-AR')}</p><p class="text-xs text-gray-500">Comisiones EH</p></div>`
+    new Chart(document.getElementById('chart-meses'),{type:'bar',data:{labels:['Ene','Feb','Mar','Abr','May','Jun'],datasets:[{label:'Ventas',data:[0,0,0,0,0,0],backgroundColor:'#f97316',borderRadius:6}]},options:{responsive:true,plugins:{legend:{display:false}}}})
+    new Chart(document.getElementById('chart-comisiones'),{type:'doughnut',data:{labels:['Comisión EH','Al dueño'],datasets:[{data:[d.comision_total||0,(d.total_vendido||0)-(d.comision_total||0)],backgroundColor:['#ea580c','#22c55e']}]},options:{responsive:true}})
+  }catch(e){document.getElementById('stats').innerHTML='<div class="col-span-full text-center text-red-500 py-10">Error al cargar</div>'}
+}
+document.addEventListener('DOMContentLoaded',load)
+</script>
+</body>
+</html>
